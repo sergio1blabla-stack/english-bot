@@ -129,3 +129,13 @@ def dental_kb():
     b.row(InlineKeyboardButton(text="📋  Процедуры", callback_data="dental_procedures"))
     b.row(InlineKeyboardButton(text="◀️  Назад", callback_data="main_menu"))
     return b.as_markup()
+
+def literature_kb():
+    b = InlineKeyboardBuilder()
+    b.row(InlineKeyboardButton(text="📗  A2 — Начальный+", callback_data="lit_a2"))
+    b.row(InlineKeyboardButton(text="📘  B1 — Средний", callback_data="lit_b1"))
+    b.row(InlineKeyboardButton(text="📙  B2+ — Выше среднего", callback_data="lit_b2"))
+    b.row(InlineKeyboardButton(text="🦷  Медицина & Стоматология", callback_data="lit_dental"))
+    b.row(InlineKeyboardButton(text="📖  Бесплатно в боте", callback_data="lit_free"))
+    b.row(InlineKeyboardButton(text="◀️  Назад", callback_data="main_menu"))
+    return b.as_markup()
