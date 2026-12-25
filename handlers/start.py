@@ -10,19 +10,30 @@ router = Router()
 async def cmd_start(message: Message):
     user = message.from_user
     await add_user(user.id, user.username, user.full_name)
+
     text = (
-        f"Привет, <b>{user.first_name}</b>! 👋\n\n"
-        "Бот для изучения английского через чтение.\n\n"
-        "• Читай тексты абзацами\n"
-        "• Переводи любые слова\n"
-        "• Добавляй в словарь и практикуй\n"
-        "• Уроки по темам и идиомы\n"
-        "• Загружай свои тексты\n\n"
-        "Выбирай:"
+        f"👋 Привет, <b>{user.first_name}</b>!\n\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"<b>English for Dentists</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n\n"
+        f"Я помогу тебе подтянуть английский, особенно медицинский и стоматологический.\n\n"
+        f"<b>Что умею:</b>\n"
+        f"├ 📚 Читать тексты по абзацам\n"
+        f"├ 🦷 Учить стоматологические термины\n"
+        f"├ 🗣 Разбирать диалоги врача и пациента\n"
+        f"├ 📖 Вести личный словарь\n"
+        f"├ 🎯 Практиковать слова\n"
+        f"└ 🔍 Быстро переводить любые слова\n\n"
+        f"Выбирай раздел ниже 👇"
     )
     await message.answer(text, reply_markup=main_menu_kb())
 
 @router.callback_query(F.data == "main_menu")
 async def back_to_main(callback: CallbackQuery):
-    await callback.message.edit_text("🏠 <b>Главное меню</b>", reply_markup=main_menu_kb())
+    text = (
+        f"🏠 <b>Главное меню</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n\n"
+        f"Выбери, чем хочешь заняться:"
+    )
+    await callback.message.edit_text(text, reply_markup=main_menu_kb())
     await callback.answer()
