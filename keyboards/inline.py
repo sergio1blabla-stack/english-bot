@@ -62,10 +62,19 @@ def cancel_kb():
 
 def practice_kb():
     b = InlineKeyboardBuilder()
-    b.row(
-        InlineKeyboardButton(text="🔄  Ещё слова", callback_data="practice"),
-        InlineKeyboardButton(text="✅  Я знаю", callback_data="practice_know")
-    )
+    b.row(InlineKeyboardButton(text="🔄  Следующее слово", callback_data="practice"))
+    b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
+    return b.as_markup()
+
+def practice_options_kb(correct_word, options):
+    """Кнопки с вариантами перевода"""
+    b = InlineKeyboardBuilder()
+    for opt in options:
+        # callback_data содержит правильное слово и выбранный вариант
+        b.row(InlineKeyboardButton(
+            text=opt,
+            callback_data=f"praccheck_{correct_word}_{opt}"
+        ))
     b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
     return b.as_markup()
 
