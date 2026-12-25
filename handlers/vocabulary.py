@@ -281,3 +281,78 @@ async def process_dict(message: Message, state: FSMContext):
     result = await lookup_word(message.text.strip())
     await state.clear()
     await message.answer(format_lookup_result(result), reply_markup=back_to_menu_kb())
+
+# ========== РЕКОМЕНДУЕМАЯ ЛИТЕРАТУРА ==========
+
+from keyboards.inline import literature_kb
+
+LITERATURE = {
+    "a2": {
+        "title": "📗 A2 — Начальный+",
+        "items": [
+            ("English File Elementary", "Один из лучших учебников для начинающих. Много практики говорения."),
+            ("Oxford Bookworms (Stage 1–2)", "Упрощённые рассказы. Очень удобно читать."),
+            ("Penguin Readers (Easy Starts / Level 1–2)", "Короткие адаптированные книги."),
+        ]
+    },
+    "b1": {
+        "title": "📘 B1 — Средний",
+        "items": [
+            ("English File Pre-Intermediate / Intermediate", "Отличный баланс грамматики и разговорной практики."),
+            ("Oxford Bookworms (Stage 3–4)", "Более сложные истории, хороший словарный запас."),
+            ("Short Stories by O. Henry", "Классика + уже есть один рассказ в боте."),
+        ]
+    },
+    "b2": {
+        "title": "📙 B2+ — Выше среднего",
+        "items": [
+            ("English File Upper-Intermediate", "Для тех, кто хочет уверенно говорить."),
+            ("Authentic medical articles", "Настоящие статьи — лучшая практика для профессионалов."),
+            ("Graded Readers Stage 5–6", "Почти оригинальный язык."),
+        ]
+    },
+    "dental": {
+        "title": "🦷 Медицина & Стоматология",
+        "items": [
+            ("Professional English in Use: Medicine", "Один из лучших учебников медицинского английского."),
+            ("English for Dental Professionals", "Специально для стоматологов (термины + диалоги)."),
+            ("Check Your English Vocabulary for Medicine", "Отличная книга для расширения словаря."),
+            ("Oxford English for Careers: Dentistry", "Учебник с фокусом на стоматологию (если найдёте)."),
+        ]
+    },
+    "free": {
+        "title": "📖 Бесплатно прямо в боте",
+        "items": [
+            ("The Lost Key", "Простой рассказ (A2) — уже в Библиотеке."),
+            ("A Day in London", "Лёгкий текст про Лондон (A2)."),
+            ("The Gift of the Magi", "Классический рассказ O. Henry (B1)."),
+        ]
+    }
+}
+
+@router.callback_query(F.data == "literature")
+async def show_literature(callback: CallbackQuery):
+    await callback.message.edit_text(
+        "📚 <b>Рекомендуемая литература</b>\n\n"
+        "Выбери уровень или направление:",
+        reply_markup=literature_kb()
+    )
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("lit_"))
+async def show_literature_category(callback: CallbackQuery):
+    key = callback.data.replace("lit_", "")
+    data = LITERATURE.get(key)
+    if not data:
+        await callback.answer("Не найдено")
+        return
+
+    text = f"<b>{data['title']}</b>\n\n"
+    for title, desc in data["items"]:
+        text += f"• <b>{title}</b>\n  <i>{desc}</i>\n\n"
+
+    text += "────────────────\n"
+    text += "Книги из раздела «Бесплатно в боте» можно читать прямо здесь в Библиотеке."
+
+    await callback.message.edit_text(text, reply_markup=literature_kb())
+    await callback.answer()
