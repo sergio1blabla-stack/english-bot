@@ -39,15 +39,27 @@ async def process_word(message: Message, state: FSMContext):
 async def show_vocabulary(callback: CallbackQuery):
     words = await get_vocabulary(callback.from_user.id)
     total = await count_words(callback.from_user.id)
+
     if not words:
-        text = "📖 Словарь пока пуст."
+        text = (
+            "📖 <b>Мой словарь</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n\n"
+            "Пока здесь пусто.\n\n"
+            "Читай тексты и добавляй незнакомые слова —\n"
+            "они будут появляться здесь."
+        )
     else:
-        text = f"📖 <b>Словарь</b> ({total})\n\n"
-        for w in words:
-            text += f"• <b>{w['word']}</b>"
+        text = (
+            f"📖 <b>Мой словарь</b>\n"
+            f"━━━━━━━━━━━━━━━━━━\n"
+            f"Всего слов: <b>{total}</b>\n\n"
+        )
+        for i, w in enumerate(words, 1):
+            text += f"{i}. <b>{w['word']}</b>"
             if w.get("translation"):
                 text += f" — {w['translation']}"
             text += "\n"
+
     await callback.message.edit_text(text, reply_markup=back_to_menu_kb())
     await callback.answer()
 
@@ -56,26 +68,27 @@ async def start_practice(callback: CallbackQuery):
     words = await get_random_words(callback.from_user.id, 5)
     if len(words) < 2:
         await callback.message.edit_text(
-            "🎯 <b>Практика</b>\n\nНужно хотя бы 2–3 слова в словаре.\nДобавь слова и возвращайся.",
+            "🎯 <b>Практика</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n\n"
+            "Нужно хотя бы 2–3 слова в словаре.\n"
+            "Добавь слова и возвращайся.",
             reply_markup=back_to_menu_kb()
         )
         return await callback.answer()
 
-    # Берём одно слово как вопрос
     correct = words[0]
     correct_translation = correct.get("translation") or "—"
 
-    # Делаем 3 неправильных варианта + 1 правильный
     other_translations = [w.get("translation") or "—" for w in words[1:4]]
     options = other_translations + [correct_translation]
     random.shuffle(options)
 
     text = (
         f"🎯 <b>Практика</b>\n"
-        f"{'─' * 16}\n\n"
+        f"━━━━━━━━━━━━━━━━━━\n\n"
         f"Как переводится слово:\n\n"
         f"<b>{correct['word'].upper()}</b>\n\n"
-        f"Выбери правильный вариант:"
+        f"Выбери правильный вариант ↓"
     )
 
     from keyboards.inline import practice_options_kb
@@ -218,11 +231,17 @@ DENTAL_PROCEDURES = {
 
 @router.callback_query(F.data == "dental")
 async def show_dental(callback: CallbackQuery):
-    await callback.message.edit_text(
-        "🦷 <b>Стоматологический английский</b>\n\n"
-        "Выбери раздел:",
-        reply_markup=dental_kb()
+    text = (
+        "🦷 <b>Стоматологический английский</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n\n"
+        "Здесь собраны самые нужные материалы\n"
+        "для работы и учёбы:\n\n"
+        "• Основные термины\n"
+        "• Диалоги врача и пациента\n"
+        "• Названия процедур\n\n"
+        "Выбирай раздел:"
     )
+    await callback.message.edit_text(text, reply_markup=dental_kb())
     await callback.answer()
 
 @router.callback_query(F.data == "dental_terms")
@@ -332,11 +351,14 @@ LITERATURE = {
 
 @router.callback_query(F.data == "literature")
 async def show_literature(callback: CallbackQuery):
-    await callback.message.edit_text(
-        "📚 <b>Рекомендуемая литература</b>\n\n"
-        "Выбери уровень или направление:",
-        reply_markup=literature_kb()
+    text = (
+        "📚 <b>Рекомендуемая литература</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n\n"
+        "Подборка полезных материалов\n"
+        "по уровням и направлениям.\n\n"
+        "Выбери категорию:"
     )
+    await callback.message.edit_text(text, reply_markup=literature_kb())
     await callback.answer()
 
 @router.callback_query(F.data.startswith("lit_"))
