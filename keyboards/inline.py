@@ -16,6 +16,7 @@ def main_menu_kb():
         InlineKeyboardButton(text="🎯  Практика", callback_data="practice"),
         InlineKeyboardButton(text="🔍  Перевод", callback_data="dict_search")
     )
+    b.row(InlineKeyboardButton(text="📚  Рекомендую", callback_data="literature"))
     b.row(InlineKeyboardButton(text="📊  Прогресс", callback_data="stats"))
     return b.as_markup()
 
