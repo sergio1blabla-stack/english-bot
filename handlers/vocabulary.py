@@ -4,6 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from database.db import add_word, get_vocabulary, count_words, get_random_words
 from keyboards.inline import back_to_menu_kb, practice_kb, cancel_kb, topics_kb, idioms_kb, dental_kb
+import random
 
 router = Router()
 
@@ -52,19 +53,69 @@ async def show_vocabulary(callback: CallbackQuery):
 
 @router.callback_query(F.data == "practice")
 async def start_practice(callback: CallbackQuery):
-    words = await get_random_words(callback.from_user.id, 1)
-    if not words:
-        await callback.message.edit_text("🎯 Сначала добавь слова в словарь.", reply_markup=back_to_menu_kb())
+    words = await get_random_words(callback.from_user.id, 5)
+    if len(words) < 2:
+        await callback.message.edit_text(
+            "🎯 <b>Практика</b>\n\nНужно хотя бы 2–3 слова в словаре.\nДобавь слова и возвращайся.",
+            reply_markup=back_to_menu_kb()
+        )
         return await callback.answer()
-    w = words[0]
-    text = f"🎯 <b>Практика</b>\n\n<b>{w['word'].upper()}</b>\n\n<tg-spoiler>{w.get('translation') or '—'}</tg-spoiler>"
-    await callback.message.edit_text(text, reply_markup=practice_kb())
+
+    # Берём одно слово как вопрос
+    correct = words[0]
+    correct_translation = correct.get("translation") or "—"
+
+    # Делаем 3 неправильных варианта + 1 правильный
+    other_translations = [w.get("translation") or "—" for w in words[1:4]]
+    options = other_translations + [correct_translation]
+    random.shuffle(options)
+
+    text = (
+        f"🎯 <b>Практика</b>\n"
+        f"{'─' * 16}\n\n"
+        f"Как переводится слово:\n\n"
+        f"<b>{correct['word'].upper()}</b>\n\n"
+        f"Выбери правильный вариант:"
+    )
+
+    from keyboards.inline import practice_options_kb
+    await callback.message.edit_text(
+        text,
+        reply_markup=practice_options_kb(correct["word"], options)
+    )
     await callback.answer()
 
-@router.callback_query(F.data == "practice_know")
-async def practice_know(callback: CallbackQuery):
-    await callback.answer("👍")
-    await start_practice(callback)
+@router.callback_query(F.data.startswith("praccheck_"))
+async def check_practice_answer(callback: CallbackQuery):
+    # callback_data = praccheck_{word}_{chosen_option}
+    parts = callback.data.split("_", 2)
+    if len(parts) < 3:
+        await callback.answer("Ошибка")
+        return
+
+    word = parts[1]
+    chosen = parts[2]
+
+    # Получаем правильный перевод этого слова
+    words = await get_vocabulary(callback.from_user.id, limit=100)
+    correct_translation = None
+    for w in words:
+        if w["word"].lower() == word.lower():
+            correct_translation = w.get("translation") or "—"
+            break
+
+    if chosen == correct_translation:
+        result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct_translation}"
+    else:
+        result_text = (
+            f"❌ <b>Неверно</b>\n\n"
+            f"Ты выбрал: {chosen}\n"
+            f"Правильно: <b>{correct_translation}</b>"
+        )
+
+    from keyboards.inline import practice_kb
+    await callback.message.edit_text(result_text, reply_markup=practice_kb())
+    await callback.answer()
 
 @router.callback_query(F.data == "stats")
 async def show_stats(callback: CallbackQuery):
