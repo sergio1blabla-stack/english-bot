@@ -90,17 +90,132 @@ async def show_idioms_menu(callback: CallbackQuery):
 async def show_idiom(callback: CallbackQuery):
     await callback.answer("Скоро!", show_alert=True)
 
+# ========== СТОМАТОЛОГИЯ ==========
+
+DENTAL_TERMS = {
+    "basic": {
+        "title": "🦷 Основные термины",
+        "items": [
+            ("tooth", "зуб"),
+            ("teeth", "зубы"),
+            ("gum", "десна"),
+            ("gums", "дёсны"),
+            ("cavity", "кариес / дупло"),
+            ("filling", "пломба"),
+            ("crown", "коронка"),
+            ("root canal", "лечение каналов"),
+            ("extraction", "удаление зуба"),
+            ("plaque", "зубной налёт"),
+            ("tartar", "зубной камень"),
+            ("toothache", "зубная боль"),
+            ("sensitive teeth", "чувствительные зубы"),
+            ("wisdom tooth", "зуб мудрости"),
+            ("brace / braces", "брекеты"),
+            ("implant", "имплант"),
+            ("denture", "протез"),
+            ("floss", "зубная нить"),
+            ("mouthwash", "ополаскиватель"),
+            ("numb", "онеметь / обезболить"),
+        ]
+    }
+}
+
+DENTAL_DIALOGS = {
+    "checkup": {
+        "title": "🗣 Диалог: Осмотр",
+        "text": (
+            "<b>Patient:</b> Good morning, doctor.\n"
+            "<b>Dentist:</b> Good morning. What seems to be the problem?\n\n"
+            "<b>Patient:</b> I have a toothache on the upper left side.\n"
+            "<b>Dentist:</b> How long have you had this pain?\n\n"
+            "<b>Patient:</b> For about three days. It hurts when I drink something cold.\n"
+            "<b>Dentist:</b> I see. Let me take a look. Please open your mouth wide.\n\n"
+            "<b>Dentist:</b> You have a small cavity. We need to put a filling.\n"
+            "<b>Patient:</b> Will it hurt?\n"
+            "<b>Dentist:</b> I’ll give you a local anaesthetic. You won’t feel any pain."
+        )
+    },
+    "cleaning": {
+        "title": "🗣 Диалог: Чистка",
+        "text": (
+            "<b>Dentist:</b> Today we’re going to do a professional cleaning.\n"
+            "<b>Patient:</b> Okay. Do I need an injection?\n\n"
+            "<b>Dentist:</b> No, not for cleaning. I’ll just remove the plaque and tartar.\n"
+            "<b>Patient:</b> My gums sometimes bleed when I brush.\n\n"
+            "<b>Dentist:</b> That’s quite common. You should floss every day and use a soft toothbrush.\n"
+            "<b>Patient:</b> How often should I come for a cleaning?\n"
+            "<b>Dentist:</b> Every six months is usually enough."
+        )
+    }
+}
+
+DENTAL_PROCEDURES = {
+    "title": "📋 Частые процедуры",
+    "items": [
+        ("Check-up / Examination", "Осмотр"),
+        ("Dental cleaning / Scaling", "Профессиональная чистка"),
+        ("Filling", "Пломбирование"),
+        ("Root canal treatment", "Лечение корневых каналов"),
+        ("Tooth extraction", "Удаление зуба"),
+        ("Crown placement", "Установка коронки"),
+        ("Dental implant", "Установка импланта"),
+        ("Teeth whitening", "Отбеливание"),
+        ("Braces adjustment", "Коррекция брекетов"),
+        ("X-ray", "Рентген"),
+    ]
+}
+
 @router.callback_query(F.data == "dental")
 async def show_dental(callback: CallbackQuery):
     await callback.message.edit_text(
-        "🦷 <b>Стоматологический английский</b>\n\nСкоро здесь появятся термины, диалоги и процедуры.",
+        "🦷 <b>Стоматологический английский</b>\n\n"
+        "Выбери раздел:",
         reply_markup=dental_kb()
     )
     await callback.answer()
 
-@router.callback_query(F.data.startswith("dental_"))
-async def dental_placeholder(callback: CallbackQuery):
-    await callback.answer("В разработке", show_alert=True)
+@router.callback_query(F.data == "dental_terms")
+async def show_dental_terms(callback: CallbackQuery):
+    data = DENTAL_TERMS["basic"]
+    text = f"<b>{data['title']}</b>\n\n"
+    for eng, rus in data["items"]:
+        text += f"• <b>{eng}</b> — {rus}\n"
+    text += "\n<i>Добавляй нужные слова в свой словарь</i>"
+    await callback.message.edit_text(text, reply_markup=back_to_menu_kb())
+    await callback.answer()
+
+@router.callback_query(F.data == "dental_dialogs")
+async def show_dental_dialogs(callback: CallbackQuery):
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+    from aiogram.types import InlineKeyboardButton
+    b = InlineKeyboardBuilder()
+    b.row(InlineKeyboardButton(text="Осмотр (Check-up)", callback_data="dialog_checkup"))
+    b.row(InlineKeyboardButton(text="Чистка (Cleaning)", callback_data="dialog_cleaning"))
+    b.row(InlineKeyboardButton(text="◀️ Назад", callback_data="dental"))
+    await callback.message.edit_text("🗣 <b>Диалоги врач – пациент</b>\n\nВыбери диалог:", reply_markup=b.as_markup())
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("dialog_"))
+async def show_dialog(callback: CallbackQuery):
+    key = callback.data.replace("dialog_", "")
+    data = DENTAL_DIALOGS.get(key)
+    if not data:
+        await callback.answer("Не найдено")
+        return
+    await callback.message.edit_text(
+        f"<b>{data['title']}</b>\n\n{data['text']}",
+        reply_markup=back_to_menu_kb()
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "dental_procedures")
+async def show_dental_procedures(callback: CallbackQuery):
+    data = DENTAL_PROCEDURES
+    text = f"<b>{data['title']}</b>\n\n"
+    for eng, rus in data["items"]:
+        text += f"• <b>{eng}</b> — {rus}\n"
+    await callback.message.edit_text(text, reply_markup=back_to_menu_kb())
+    await callback.answer()
 
 @router.callback_query(F.data == "dict_search")
 async def start_dict(callback: CallbackQuery, state: FSMContext):
