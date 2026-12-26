@@ -2,8 +2,16 @@ from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from database.db import add_word, get_vocabulary, count_words, get_random_words
-from keyboards.inline import back_to_menu_kb, practice_kb, cancel_kb, topics_kb, idioms_kb, dental_kb
+from database.db import (
+    add_word, get_vocabulary, count_words, get_random_words,
+    create_word_list, get_user_lists, get_list_words,
+    add_words_to_list, delete_word_list, get_list_info
+)
+from keyboards.inline import (
+    back_to_menu_kb, practice_kb, cancel_kb, topics_kb, idioms_kb, dental_kb,
+    practice_menu_kb, my_lists_kb, list_actions_kb, literature_kb,
+    practice_options_kb
+)
 import random
 
 router = Router()
@@ -14,6 +22,12 @@ class AddWord(StatesGroup):
 class DictSearch(StatesGroup):
     waiting_for_word = State()
 
+class CreateList(StatesGroup):
+    waiting_for_title = State()
+
+class AddToList(StatesGroup):
+    waiting_for_words = State()
+    
 @router.callback_query(F.data.startswith("addword_"))
 async def start_add_word(callback: CallbackQuery, state: FSMContext):
     await state.set_state(AddWord.waiting_for_word)
@@ -377,4 +391,168 @@ async def show_literature_category(callback: CallbackQuery):
     text += "Книги из раздела «Бесплатно в боте» можно читать прямо здесь в Библиотеке."
 
     await callback.message.edit_text(text, reply_markup=literature_kb())
+    await callback.answer()
+
+# ========== МОИ СПИСКИ ДЛЯ ПРАКТИКИ ==========
+
+@router.callback_query(F.data == "practice_menu")
+async def practice_menu(callback: CallbackQuery):
+    text = (
+        "🎯 <b>Практика</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n\n"
+        "Выбери режим:"
+    )
+    await callback.message.edit_text(text, reply_markup=practice_menu_kb())
+    await callback.answer()
+
+@router.callback_query(F.data == "my_lists")
+async def show_my_lists(callback: CallbackQuery):
+    lists = await get_user_lists(callback.from_user.id)
+    if not lists:
+        text = (
+            "📋 <b>Мои списки</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n\n"
+            "У тебя пока нет списков.\n"
+            "Создай первый — например «К зачёту»."
+        )
+    else:
+        text = (
+            "📋 <b>Мои списки</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n\n"
+            "Выбери список:"
+        )
+    await callback.message.edit_text(text, reply_markup=my_lists_kb(lists))
+    await callback.answer()
+
+@router.callback_query(F.data == "create_list")
+async def start_create_list(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(CreateList.waiting_for_title)
+    await callback.message.edit_text(
+        "📝 Напиши название списка:\n\n"
+        "Например: <code>К зачёту 26.12</code> или <code>Unit 5</code>",
+        reply_markup=cancel_kb()
+    )
+    await callback.answer()
+
+@router.message(CreateList.waiting_for_title)
+async def process_list_title(message: Message, state: FSMContext):
+    title = message.text.strip()
+    if not (2 <= len(title) <= 50):
+        await message.answer("Название должно быть от 2 до 50 символов.")
+        return
+    list_id = await create_word_list(message.from_user.id, title)
+    await state.clear()
+    await message.answer(
+        f"✅ Список <b>«{title}»</b> создан!\n\n"
+        f"Теперь можешь добавить в него слова.",
+        reply_markup=list_actions_kb(list_id)
+    )
+
+@router.callback_query(F.data.startswith("list_"))
+async def open_list(callback: CallbackQuery):
+    list_id = int(callback.data.split("_")[1])
+    info = await get_list_info(list_id, callback.from_user.id)
+    if not info:
+        await callback.answer("Список не найден", show_alert=True)
+        return
+    words = await get_list_words(list_id)
+    text = (
+        f"📄 <b>{info['title']}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"Слов в списке: <b>{len(words)}</b>\n\n"
+    )
+    if words:
+        for i, w in enumerate(words[:15], 1):
+            text += f"{i}. {w['word']}"
+            if w.get("translation"):
+                text += f" — {w['translation']}"
+            text += "\n"
+        if len(words) > 15:
+            text += f"\n... и ещё {len(words) - 15}"
+    else:
+        text += "Список пока пустой."
+    await callback.message.edit_text(text, reply_markup=list_actions_kb(list_id))
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("add_to_list_"))
+async def start_add_to_list(callback: CallbackQuery, state: FSMContext):
+    list_id = int(callback.data.split("_")[3])
+    await state.set_state(AddToList.waiting_for_words)
+    await state.update_data(list_id=list_id)
+    await callback.message.edit_text(
+        "➕ <b>Добавление слов</b>\n\n"
+        "Отправь слова одним сообщением.\n"
+        "Можно по одному или сразу списком:\n\n"
+        "<code>cavity — кариес\n"
+        "filling — пломба\n"
+        "gum — десна</code>\n\n"
+        "Формат: слово — перевод (перевод необязателен)",
+        reply_markup=cancel_kb()
+    )
+    await callback.answer()
+
+@router.message(AddToList.waiting_for_words)
+async def process_add_to_list(message: Message, state: FSMContext):
+    data = await state.get_data()
+    list_id = data["list_id"]
+    lines = message.text.strip().splitlines()
+    words_to_add = []
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        translation = None
+        word = line
+        for sep in ["—", "–", " - ", " — "]:
+            if sep in line:
+                parts = line.split(sep, 1)
+                word = parts[0].strip()
+                translation = parts[1].strip()
+                break
+        if word:
+            words_to_add.append((word, translation))
+    if not words_to_add:
+        await message.answer("Не удалось распознать слова. Попробуй ещё раз.")
+        return
+    await add_words_to_list(list_id, words_to_add)
+    await state.clear()
+    await message.answer(
+        f"✅ Добавлено слов: <b>{len(words_to_add)}</b>",
+        reply_markup=list_actions_kb(list_id)
+    )
+
+@router.callback_query(F.data.startswith("delete_list_"))
+async def delete_list(callback: CallbackQuery):
+    list_id = int(callback.data.split("_")[2])
+    await delete_word_list(list_id, callback.from_user.id)
+    await callback.answer("Список удалён", show_alert=True)
+    lists = await get_user_lists(callback.from_user.id)
+    text = "📋 <b>Мои списки</b>\n━━━━━━━━━━━━━━━━━━\n\nВыбери список:" if lists else "📋 Списков больше нет."
+    await callback.message.edit_text(text, reply_markup=my_lists_kb(lists))
+
+@router.callback_query(F.data.startswith("practice_list_"))
+async def practice_from_list(callback: CallbackQuery):
+    list_id = int(callback.data.split("_")[2])
+    words = await get_list_words(list_id)
+    if len(words) < 2:
+        await callback.answer("В списке должно быть хотя бы 2 слова", show_alert=True)
+        return
+    import random
+    random.shuffle(words)
+    correct = words[0]
+    correct_translation = correct.get("translation") or "—"
+    other = [w.get("translation") or "—" for w in words[1:4]]
+    options = other + [correct_translation]
+    random.shuffle(options)
+    text = (
+        f"🎯 <b>Практика по списку</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n\n"
+        f"Как переводится:\n\n"
+        f"<b>{correct['word'].upper()}</b>\n\n"
+        f"Выбери правильный вариант ↓"
+    )
+    await callback.message.edit_text(
+        text,
+        reply_markup=practice_options_kb(correct["word"], options)
+    )
     await callback.answer()
