@@ -112,52 +112,28 @@ async def start_practice(callback: CallbackQuery):
     )
     await callback.answer()
 
-@router.callback_query(F.data.startswith("praccheck_"))
-async def check_practice_answer(callback: CallbackQuery):
-    # Формат: praccheck_{list_id}_{word}_{chosen}
-    parts = callback.data.split("_", 3)
-    if len(parts) < 4:
-        await callback.answer("Ошибка")
-        return
+@router.callback_query(F.data.startswith("prac_"))
+async def check_practice_answer(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    list_id = data.get("practice_list_id", 0)
+    word = data.get("practice_word", "")
+    correct = data.get("practice_correct", "—")
+    options = data.get("practice_options", [])
 
-    list_id = int(parts[1])
-    word = parts[2]
-    chosen = parts[3]
+    parts = callback.data.split("_")
+    try:
+        chosen_index = int(parts[-1])
+        chosen = options[chosen_index] if chosen_index < len(options) else "—"
+    except:
+        chosen = "—"
 
-    correct_translation = None
-
-    if list_id > 0:
-        # Ищем в списке
-        words = await get_list_words(list_id)
-        for w in words:
-            if w["word"].lower() == word.lower():
-                correct_translation = w.get("translation") or "—"
-                break
+    if chosen.lower() == str(correct).lower():
+        result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct}"
     else:
-        # Ищем в общем словаре
-        words = await get_vocabulary(callback.from_user.id, limit=200)
-        for w in words:
-            if w["word"].lower() == word.lower():
-                correct_translation = w.get("translation") or "—"
-                break
-
-    if not correct_translation:
-        correct_translation = "—"
-
-    if chosen.lower() == str(correct_translation).lower():
-        result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct_translation}"
-    else:
-        result_text = (
-            f"❌ <b>Неверно</b>\n\n"
-            f"Ты выбрал: {chosen}\n"
-            f"Правильно: <b>{correct_translation}</b>"
-        )
+        result_text = f"❌ <b>Неверно</b>\n\nТы выбрал: {chosen}\nПравильно: <b>{correct}</b>"
 
     from keyboards.inline import practice_kb
-    await callback.message.edit_text(
-        result_text,
-        reply_markup=practice_kb(list_id if list_id > 0 else None)
-    )
+    await callback.message.edit_text(result_text, reply_markup=practice_kb(list_id if list_id else None))
     await callback.answer()
 
 @router.callback_query(F.data == "stats")
@@ -547,7 +523,8 @@ async def delete_list(callback: CallbackQuery):
     await callback.message.edit_text(text, reply_markup=my_lists_kb(lists))
 
 @router.callback_query(F.data.startswith("practice_list_"))
-async def practice_from_list(callback: CallbackQuery):
+@router.callback_query(F.data.startswith("practice_list_"))
+async def practice_from_list(callback: CallbackQuery, state: FSMContext):
     list_id = int(callback.data.split("_")[2])
     words = await get_list_words(list_id)
     if len(words) < 2:
@@ -559,13 +536,25 @@ async def practice_from_list(callback: CallbackQuery):
     correct = words[0]
     correct_translation = correct.get("translation") or "—"
 
-    other = [w.get("translation") or "—" for w in words[1:4] if w.get("translation")]
-    # Если мало вариантов — добавляем заглушки
+    other = []
+    for w in words[1:]:
+        t = w.get("translation")
+        if t and t != correct_translation and t not in other:
+            other.append(t)
+        if len(other) >= 3:
+            break
     while len(other) < 3:
         other.append("—")
 
     options = other[:3] + [correct_translation]
     random.shuffle(options)
+
+    await state.update_data(
+        practice_list_id=list_id,
+        practice_word=correct["word"],
+        practice_correct=correct_translation,
+        practice_options=options
+    )
 
     text = (
         f"🎯 <b>Практика по списку</b>\n"
@@ -576,7 +565,7 @@ async def practice_from_list(callback: CallbackQuery):
     )
 
     await callback.message.edit_text(
-    text,
-    reply_markup=practice_options_kb(correct["word"], options, list_id=list_id)
+        text,
+        reply_markup=practice_options_kb(correct["word"], options, list_id=list_id)
     )
     await callback.answer()
