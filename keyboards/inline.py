@@ -61,9 +61,12 @@ def cancel_kb():
     b.row(InlineKeyboardButton(text="❌  Отмена", callback_data="main_menu"))
     return b.as_markup()
 
-def practice_kb():
+def practice_kb(list_id=None):
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="🔄  Следующее слово", callback_data="practice"))
+    if list_id:
+        b.row(InlineKeyboardButton(text="🔄  Следующее слово", callback_data=f"practice_list_{list_id}"))
+    else:
+        b.row(InlineKeyboardButton(text="🔄  Следующее слово", callback_data="practice"))
     b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
     return b.as_markup()
 
