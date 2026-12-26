@@ -620,3 +620,49 @@ async def practice_from_list(callback: CallbackQuery, state: FSMContext):
         reply_markup=practice_options_kb(correct["word"], options, list_id=list_id)
     )
     await callback.answer()
+
+@router.callback_query(F.data.startswith("practice_list_ru_"))
+async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
+    list_id = int(callback.data.split("_")[3])
+    words = await get_list_words(list_id)
+    words = [w for w in words if w.get("translation")]
+    
+    if len(words) < 2:
+        await callback.answer("Нужно хотя бы 2 слова с переводом", show_alert=True)
+        return
+
+    import random
+    random.shuffle(words)
+    correct = words[0]
+    
+    question = correct["translation"]
+    correct_answer = correct["word"]
+
+    other = [w["word"] for w in words[1:] if w.get("word") != correct_answer]
+    other = other[:3]
+    while len(other) < 3:
+        other.append("—")
+
+    options = other + [correct_answer]
+    random.shuffle(options)
+
+    await state.update_data(
+        practice_list_id=list_id,
+        practice_word=question,
+        practice_correct=correct_answer,
+        practice_options=options
+    )
+
+    text = (
+        f"🎯 <b>Практика по списку 🇷🇺 → 🇬🇧</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n\n"
+        f"Как будет по-английски:\n\n"
+        f"<b>{question.upper()}</b>\n\n"
+        f"Выбери правильный вариант ↓"
+    )
+
+    await callback.message.edit_text(
+        text,
+        reply_markup=practice_options_kb(correct_answer, options, list_id=list_id)
+    )
+    await callback.answer()
