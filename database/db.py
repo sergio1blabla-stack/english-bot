@@ -7,7 +7,27 @@ async def init_db():
         await db.execute("""CREATE TABLE IF NOT EXISTS books (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, author TEXT, level TEXT DEFAULT 'A2', is_builtin INTEGER DEFAULT 0, owner_id INTEGER, content TEXT NOT NULL)""")
         await db.execute("""CREATE TABLE IF NOT EXISTS reading_progress (user_id INTEGER, book_id INTEGER, current_paragraph INTEGER DEFAULT 0, PRIMARY KEY (user_id, book_id))""")
         await db.execute("""CREATE TABLE IF NOT EXISTS vocabulary (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, word TEXT NOT NULL, translation TEXT, UNIQUE(user_id, word))""")
-        await db.commit()
+        
+await db.execute("""
+    CREATE TABLE IF NOT EXISTS word_lists (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+""")
+
+await db.execute("""
+    CREATE TABLE IF NOT EXISTS word_list_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        list_id INTEGER NOT NULL,
+        word TEXT NOT NULL,
+        translation TEXT,
+        FOREIGN KEY (list_id) REFERENCES word_lists(id) ON DELETE CASCADE
+    )
+""")
+
+await db.commit()
 
 async def add_user(user_id, username, full_name):
     async with aiosqlite.connect(DB_PATH) as db:
@@ -71,3 +91,57 @@ async def count_words(user_id):
         cursor = await db.execute("SELECT COUNT(*) FROM vocabulary WHERE user_id = ?", (user_id,))
         row = await cursor.fetchone()
         return row[0] if row else 0
+
+async def create_word_list(user_id: int, title: str):
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "INSERT INTO word_lists (user_id, title) VALUES (?, ?)",
+            (user_id, title)
+        )
+        await db.commit()
+        return cursor.lastrowid
+
+async def get_user_lists(user_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            "SELECT id, title FROM word_lists WHERE user_id = ? ORDER BY id DESC",
+            (user_id,)
+        )
+        return [dict(row) for row in await cursor.fetchall()]
+
+async def get_list_words(list_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            "SELECT word, translation FROM word_list_items WHERE list_id = ?",
+            (list_id,)
+        )
+        return [dict(row) for row in await cursor.fetchall()]
+
+async def add_words_to_list(list_id: int, words: list):
+    async with aiosqlite.connect(DB_PATH) as db:
+        for word, translation in words:
+            await db.execute(
+                "INSERT INTO word_list_items (list_id, word, translation) VALUES (?, ?, ?)",
+                (list_id, word.lower().strip(), translation)
+            )
+        await db.commit()
+
+async def delete_word_list(list_id: int, user_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "DELETE FROM word_lists WHERE id = ? AND user_id = ?",
+            (list_id, user_id)
+        )
+        await db.commit()
+
+async def get_list_info(list_id: int, user_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            "SELECT id, title FROM word_lists WHERE id = ? AND user_id = ?",
+            (list_id, user_id)
+        )
+        row = await cursor.fetchone()
+        return dict(row) if row else None
