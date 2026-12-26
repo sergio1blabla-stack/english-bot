@@ -114,26 +114,35 @@ async def start_practice(callback: CallbackQuery):
 
 @router.callback_query(F.data.startswith("praccheck_"))
 async def check_practice_answer(callback: CallbackQuery):
-    # callback_data = praccheck_{word}_{chosen_option}
-    parts = callback.data.split("_", 2)
-    if len(parts) < 3:
+    # Формат: praccheck_{list_id}_{word}_{chosen}
+    parts = callback.data.split("_", 3)
+    if len(parts) < 4:
         await callback.answer("Ошибка")
         return
 
-    word = parts[1]
-    chosen = parts[2]
+    list_id = int(parts[1])
+    word = parts[2]
+    chosen = parts[3]
 
-    # Ищем перевод сначала в общем словаре
-    words = await get_vocabulary(callback.from_user.id, limit=200)
     correct_translation = None
-    for w in words:
-        if w["word"].lower() == word.lower():
-            correct_translation = w.get("translation")
-            break
 
-    # Если не нашли — считаем, что выбранный вариант и есть правильный (временный фикс)
+    if list_id > 0:
+        # Ищем в списке
+        words = await get_list_words(list_id)
+        for w in words:
+            if w["word"].lower() == word.lower():
+                correct_translation = w.get("translation") or "—"
+                break
+    else:
+        # Ищем в общем словаре
+        words = await get_vocabulary(callback.from_user.id, limit=200)
+        for w in words:
+            if w["word"].lower() == word.lower():
+                correct_translation = w.get("translation") or "—"
+                break
+
     if not correct_translation:
-        correct_translation = chosen
+        correct_translation = "—"
 
     if chosen.lower() == str(correct_translation).lower():
         result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct_translation}"
@@ -145,7 +154,10 @@ async def check_practice_answer(callback: CallbackQuery):
         )
 
     from keyboards.inline import practice_kb
-    await callback.message.edit_text(result_text, reply_markup=practice_kb())
+    await callback.message.edit_text(
+        result_text,
+        reply_markup=practice_kb(list_id if list_id > 0 else None)
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "stats")
