@@ -541,13 +541,20 @@ async def practice_from_list(callback: CallbackQuery):
     if len(words) < 2:
         await callback.answer("В списке должно быть хотя бы 2 слова", show_alert=True)
         return
+
     import random
     random.shuffle(words)
     correct = words[0]
     correct_translation = correct.get("translation") or "—"
-    other = [w.get("translation") or "—" for w in words[1:4]]
-    options = other + [correct_translation]
+
+    other = [w.get("translation") or "—" for w in words[1:4] if w.get("translation")]
+    # Если мало вариантов — добавляем заглушки
+    while len(other) < 3:
+        other.append("—")
+
+    options = other[:3] + [correct_translation]
     random.shuffle(options)
+
     text = (
         f"🎯 <b>Практика по списку</b>\n"
         f"━━━━━━━━━━━━━━━━━━\n\n"
@@ -555,6 +562,7 @@ async def practice_from_list(callback: CallbackQuery):
         f"<b>{correct['word'].upper()}</b>\n\n"
         f"Выбери правильный вариант ↓"
     )
+
     await callback.message.edit_text(
         text,
         reply_markup=practice_options_kb(correct["word"], options)
