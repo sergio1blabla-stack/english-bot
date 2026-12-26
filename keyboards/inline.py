@@ -71,14 +71,14 @@ def practice_kb(list_id=None):
     return b.as_markup()
 
 def practice_options_kb(correct_word, options):
-    """Кнопки с вариантами перевода"""
+def practice_options_kb(correct_word, options, list_id=None):
     b = InlineKeyboardBuilder()
     for opt in options:
-        # callback_data содержит правильное слово и выбранный вариант
-        b.row(InlineKeyboardButton(
-            text=opt,
-            callback_data=f"praccheck_{correct_word}_{opt}"
-        ))
+        if list_id:
+            cb = f"praccheck_{list_id}_{correct_word}_{opt}"
+        else:
+            cb = f"praccheck_0_{correct_word}_{opt}"
+        b.row(InlineKeyboardButton(text=opt, callback_data=cb))
     b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
     return b.as_markup()
 
