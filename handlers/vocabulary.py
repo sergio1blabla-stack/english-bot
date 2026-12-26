@@ -623,52 +623,54 @@ async def practice_from_list(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data.startswith("practice_list_ru_"))
 async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
-    # Берём всё после "practice_list_ru_"
-    list_id = int(callback.data.replace("practice_list_ru_", ""))
-    
-    words = await get_list_words(list_id)
-    words = [w for w in words if w.get("translation")]
-    
-    if len(words) < 2:
-        await callback.answer("Нужно хотя бы 2 слова с переводом", show_alert=True)
-        return
+    try:
+        list_id = int(callback.data.replace("practice_list_ru_", ""))
+        words = await get_list_words(list_id)
+        words = [w for w in words if w.get("translation")]
 
-    import random
-    random.shuffle(words)
-    correct = words[0]
-    
-    question = correct["translation"]
-    correct_answer = correct["word"]
+        if len(words) < 2:
+            await callback.answer("Нужно хотя бы 2 слова с переводом", show_alert=True)
+            return
 
-    other = []
-    for w in words[1:]:
-        if w["word"] != correct_answer:
-            other.append(w["word"])
-        if len(other) >= 3:
-            break
-    while len(other) < 3:
-        other.append("—")
+        import random
+        random.shuffle(words)
+        correct = words[0]
 
-    options = other[:3] + [correct_answer]
-    random.shuffle(options)
+        question = correct.get("translation") or "—"
+        correct_answer = correct.get("word") or "—"
 
-    await state.update_data(
-        practice_list_id=list_id,
-        practice_word=question,
-        practice_correct=correct_answer,
-        practice_options=options
-    )
+        other = []
+        for w in words[1:]:
+            w_word = w.get("word")
+            if w_word and w_word != correct_answer:
+                other.append(w_word)
+            if len(other) >= 3:
+                break
+        while len(other) < 3:
+            other.append("—")
 
-    text = (
-        f"🎯 <b>Практика по списку 🇷🇺 → 🇬🇧</b>\n"
-        f"━━━━━━━━━━━━━━━━━━\n\n"
-        f"Как будет по-английски:\n\n"
-        f"<b>{question.upper()}</b>\n\n"
-        f"Выбери правильный вариант ↓"
-    )
+        options = other[:3] + [correct_answer]
+        random.shuffle(options)
 
-    await callback.message.edit_text(
-        text,
-        reply_markup=practice_options_kb(correct_answer, options, list_id=list_id)
-    )
-    await callback.answer()
+        await state.update_data(
+            practice_list_id=list_id,
+            practice_word=question,
+            practice_correct=correct_answer,
+            practice_options=options
+        )
+
+        text = (
+            f"🎯 <b>Практика 🇷🇺 → 🇬🇧</b>\n"
+            f"━━━━━━━━━━━━━━━━━━\n\n"
+            f"Как будет по-английски:\n\n"
+            f"<b>{question}</b>\n\n"
+            f"Выбери вариант ↓"
+        )
+
+        kb = practice_options_kb(correct_answer, options, list_id=list_id)
+        await callback.message.edit_text(text, reply_markup=kb)
+        await callback.answer()
+
+    except Exception as e:
+        await callback.message.answer(f"Ошибка: {e}")
+        await callback.answer()
