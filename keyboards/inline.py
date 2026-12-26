@@ -140,3 +140,29 @@ def literature_kb():
     b.row(InlineKeyboardButton(text="📖  Бесплатно в боте", callback_data="lit_free"))
     b.row(InlineKeyboardButton(text="◀️  Назад", callback_data="main_menu"))
     return b.as_markup()
+
+def practice_menu_kb():
+    b = InlineKeyboardBuilder()
+    b.row(InlineKeyboardButton(text="🎯  Обычная практика", callback_data="practice"))
+    b.row(InlineKeyboardButton(text="📋  Мои списки", callback_data="my_lists"))
+    b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
+    return b.as_markup()
+
+def my_lists_kb(lists):
+    b = InlineKeyboardBuilder()
+    for lst in lists:
+        b.row(InlineKeyboardButton(
+            text=f"📄 {lst['title']}",
+            callback_data=f"list_{lst['id']}"
+        ))
+    b.row(InlineKeyboardButton(text="➕  Создать список", callback_data="create_list"))
+    b.row(InlineKeyboardButton(text="◀️  Назад", callback_data="practice_menu"))
+    return b.as_markup()
+
+def list_actions_kb(list_id):
+    b = InlineKeyboardBuilder()
+    b.row(InlineKeyboardButton(text="🎯  Практиковать", callback_data=f"practice_list_{list_id}"))
+    b.row(InlineKeyboardButton(text="➕  Добавить слова", callback_data=f"add_to_list_{list_id}"))
+    b.row(InlineKeyboardButton(text="🗑  Удалить список", callback_data=f"delete_list_{list_id}"))
+    b.row(InlineKeyboardButton(text="◀️  К спискам", callback_data="my_lists"))
+    return b.as_markup()
