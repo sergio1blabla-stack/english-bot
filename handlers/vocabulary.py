@@ -123,15 +123,19 @@ async def check_practice_answer(callback: CallbackQuery):
     word = parts[1]
     chosen = parts[2]
 
-    # Получаем правильный перевод этого слова
-    words = await get_vocabulary(callback.from_user.id, limit=100)
+    # Ищем перевод сначала в общем словаре
+    words = await get_vocabulary(callback.from_user.id, limit=200)
     correct_translation = None
     for w in words:
         if w["word"].lower() == word.lower():
-            correct_translation = w.get("translation") or "—"
+            correct_translation = w.get("translation")
             break
 
-    if chosen == correct_translation:
+    # Если не нашли — считаем, что выбранный вариант и есть правильный (временный фикс)
+    if not correct_translation:
+        correct_translation = chosen
+
+    if chosen.lower() == str(correct_translation).lower():
         result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct_translation}"
     else:
         result_text = (
