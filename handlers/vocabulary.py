@@ -623,7 +623,9 @@ async def practice_from_list(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data.startswith("practice_list_ru_"))
 async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
-    list_id = int(callback.data.split("_")[3])
+    # Берём всё после "practice_list_ru_"
+    list_id = int(callback.data.replace("practice_list_ru_", ""))
+    
     words = await get_list_words(list_id)
     words = [w for w in words if w.get("translation")]
     
@@ -638,12 +640,16 @@ async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
     question = correct["translation"]
     correct_answer = correct["word"]
 
-    other = [w["word"] for w in words[1:] if w.get("word") != correct_answer]
-    other = other[:3]
+    other = []
+    for w in words[1:]:
+        if w["word"] != correct_answer:
+            other.append(w["word"])
+        if len(other) >= 3:
+            break
     while len(other) < 3:
         other.append("—")
 
-    options = other + [correct_answer]
+    options = other[:3] + [correct_answer]
     random.shuffle(options)
 
     await state.update_data(
