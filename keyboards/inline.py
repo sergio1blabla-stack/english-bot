@@ -72,12 +72,14 @@ def practice_kb(list_id=None):
 
 def practice_options_kb(correct_word, options, list_id=None):
     b = InlineKeyboardBuilder()
-    for opt in options:
-        if list_id:
-            cb = f"praccheck_{list_id}_{correct_word}_{opt}"
-        else:
-            cb = f"praccheck_0_{correct_word}_{opt}"
-        b.row(InlineKeyboardButton(text=opt, callback_data=cb))
+    for i, opt in enumerate(options):
+        # Короткий callback: prac_{list_id}_{word}_{index}
+        lid = list_id if list_id else 0
+        cb = f"prac_{lid}_{correct_word}_{i}"
+        # Обрезаем, если вдруг слишком длинно
+        if len(cb) > 60:
+            cb = f"prac_{lid}_{i}"
+        b.row(InlineKeyboardButton(text=opt[:40], callback_data=cb))
     b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
     return b.as_markup()
 
