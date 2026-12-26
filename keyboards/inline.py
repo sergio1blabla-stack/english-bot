@@ -147,7 +147,8 @@ def literature_kb():
 
 def practice_menu_kb():
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="🎯  Обычная практика", callback_data="practice"))
+    b.row(InlineKeyboardButton(text="🇬🇧 → 🇷🇺  Английский → Русский", callback_data="practice"))
+    b.row(InlineKeyboardButton(text="🇷🇺 → 🇬🇧  Русский → Английский", callback_data="practice_ru"))
     b.row(InlineKeyboardButton(text="📋  Мои списки", callback_data="my_lists"))
     b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
     return b.as_markup()
