@@ -70,7 +70,6 @@ def practice_kb(list_id=None):
     b.row(InlineKeyboardButton(text="🏠  Меню", callback_data="main_menu"))
     return b.as_markup()
 
-def practice_options_kb(correct_word, options):
 def practice_options_kb(correct_word, options, list_id=None):
     b = InlineKeyboardBuilder()
     for opt in options:
