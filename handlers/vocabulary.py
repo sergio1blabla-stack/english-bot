@@ -576,7 +576,7 @@ async def practice_from_list(callback: CallbackQuery):
     )
 
     await callback.message.edit_text(
-        text,
-        reply_markup=practice_options_kb(correct["word"], options)
+    text,
+    reply_markup=practice_options_kb(correct["word"], options, list_id=list_id)
     )
     await callback.answer()
