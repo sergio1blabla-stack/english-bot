@@ -13,7 +13,7 @@ def main_menu_kb():
         InlineKeyboardButton(text="📖  Словарь", callback_data="vocabulary")
     )
     b.row(
-        InlineKeyboardButton(text="🎯  Практика", callback_data="practice"),
+        InlineKeyboardButton(text="🎯  Практика", callback_data="practice_menu"),
         InlineKeyboardButton(text="🔍  Перевод", callback_data="dict_search")
     )
     b.row(InlineKeyboardButton(text="📚  Рекомендую", callback_data="literature"))
