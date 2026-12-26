@@ -8,7 +8,7 @@ async def init_db():
         await db.execute("""CREATE TABLE IF NOT EXISTS reading_progress (user_id INTEGER, book_id INTEGER, current_paragraph INTEGER DEFAULT 0, PRIMARY KEY (user_id, book_id))""")
         await db.execute("""CREATE TABLE IF NOT EXISTS vocabulary (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, word TEXT NOT NULL, translation TEXT, UNIQUE(user_id, word))""")
         
-await db.execute("""
+        await db.execute("""
     CREATE TABLE IF NOT EXISTS word_lists (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
@@ -17,7 +17,7 @@ await db.execute("""
     )
 """)
 
-await db.execute("""
+        await db.execute("""
     CREATE TABLE IF NOT EXISTS word_list_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         list_id INTEGER NOT NULL,
@@ -27,7 +27,7 @@ await db.execute("""
     )
 """)
 
-await db.commit()
+        await db.commit()
 
 async def add_user(user_id, username, full_name):
     async with aiosqlite.connect(DB_PATH) as db:
