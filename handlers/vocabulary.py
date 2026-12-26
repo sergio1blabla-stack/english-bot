@@ -573,10 +573,10 @@ async def delete_list(callback: CallbackQuery):
     text = "📋 <b>Мои списки</b>\n━━━━━━━━━━━━━━━━━━\n\nВыбери список:" if lists else "📋 Списков больше нет."
     await callback.message.edit_text(text, reply_markup=my_lists_kb(lists))
 
-@router.callback_query(F.data.startswith("practice_list_"))
-@router.callback_query(F.data.startswith("practice_list_"))
+@router.callback_query(F.data.startswith("plist_"))
+@router.callback_query(F.data.startswith("plist_"))
 async def practice_from_list(callback: CallbackQuery, state: FSMContext):
-    list_id = int(callback.data.split("_")[2])
+    list_id = int(callback.data.replace("plist_", ""))
     words = await get_list_words(list_id)
     if len(words) < 2:
         await callback.answer("В списке должно быть хотя бы 2 слова", show_alert=True)
@@ -621,10 +621,10 @@ async def practice_from_list(callback: CallbackQuery, state: FSMContext):
     )
     await callback.answer()
 
-@router.callback_query(F.data.startswith("practice_list_ru_"))
+@router.callback_query(F.data.startswith("plistru_"))
 async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
     try:
-        list_id = int(callback.data.replace("practice_list_ru_", ""))
+        list_id = int(callback.data.replace("plistru_", ""))
         words = await get_list_words(list_id)
         words = [w for w in words if w.get("translation")]
 
