@@ -187,7 +187,6 @@ async def check_practice_answer(callback: CallbackQuery, state: FSMContext):
     is_correct = chosen.lower() == str(correct).lower()
 
     if is_correct:
-    if is_correct:
         result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct}"
         try:
             # Удаляем оба варианта на всякий случай
