@@ -526,6 +526,7 @@ async def open_list(callback: CallbackQuery):
     if not info:
         await callback.answer("Список не найден", show_alert=True)
         return
+
     words = await get_list_words(list_id)
     text = (
         f"📄 <b>{info['title']}</b>\n"
@@ -542,7 +543,20 @@ async def open_list(callback: CallbackQuery):
             text += f"\n... и ещё {len(words) - 15}"
     else:
         text += "Список пока пустой."
-    await callback.message.edit_text(text, reply_markup=list_actions_kb(list_id))
+
+    # Разные кнопки в зависимости от названия списка
+    if info["title"] == "На повторение":
+        from keyboards.inline import InlineKeyboardBuilder, InlineKeyboardButton
+        b = InlineKeyboardBuilder()
+        b.row(InlineKeyboardButton(text="🎯  Практика (смешанная)", callback_data=f"plistmix_{list_id}"))
+        b.row(InlineKeyboardButton(text="➕  Добавить слова", callback_data=f"add_to_list_{list_id}"))
+        b.row(InlineKeyboardButton(text="🗑  Удалить список", callback_data=f"delete_list_{list_id}"))
+        b.row(InlineKeyboardButton(text="◀️  К спискам", callback_data="my_lists"))
+        kb = b.as_markup()
+    else:
+        kb = list_actions_kb(list_id)
+
+    await callback.message.edit_text(text, reply_markup=kb)
     await callback.answer()
 
 @router.callback_query(F.data.startswith("add_to_list_"))
