@@ -187,22 +187,27 @@ async def check_practice_answer(callback: CallbackQuery, state: FSMContext):
     is_correct = chosen.lower() == str(correct).lower()
 
     if is_correct:
+    if is_correct:
         result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct}"
         try:
-          await remove_from_review(callback.from_user.id, word)
-        except:
-          pass
+            # Удаляем оба варианта на всякий случай
+            await remove_from_review(callback.from_user.id, str(word).lower())
+            await remove_from_review(callback.from_user.id, str(correct).lower())
+        except Exception:
+            pass
     else:
-       result_text = (
-          f"❌ <b>Неверно</b>\n\n"
-          f"Ты выбрал: {chosen}\n"
-          f"Правильно: <b>{correct}</b>\n\n"
-          f"📥 Слово добавлено в «На повторение»"
-       )
-       try:
-         await add_to_review(callback.from_user.id, word, correct)
-       except:
-         pass
+        result_text = (
+            f"❌ <b>Неверно</b>\n\n"
+            f"Ты выбрал: {chosen}\n"
+            f"Правильно: <b>{correct}</b>\n\n"
+            f"📥 Слово добавлено в «На повторение»"
+        )
+        try:
+            # Добавляем в обе стороны, чтобы потом точно нашлось
+            await add_to_review(callback.from_user.id, str(word).lower(), str(correct))
+            await add_to_review(callback.from_user.id, str(correct).lower(), str(word))
+        except Exception:
+            pass
 
     from keyboards.inline import practice_kb
     await callback.message.edit_text(
