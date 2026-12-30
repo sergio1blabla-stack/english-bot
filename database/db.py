@@ -177,3 +177,20 @@ async def add_to_review(user_id: int, word: str, translation: str = None):
                 (list_id, word.lower(), translation)
             )
             await db.commit()
+
+async def remove_from_review(user_id: int, word: str):
+    """Удаляет слово из списка 'На повторение'"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT id FROM word_lists WHERE user_id = ? AND title = ?",
+            (user_id, "На повторение")
+        )
+        row = await cursor.fetchone()
+        if not row:
+            return
+        list_id = row[0]
+        await db.execute(
+            "DELETE FROM word_list_items WHERE list_id = ? AND word = ?",
+            (list_id, word.lower())
+        )
+        await db.commit()
