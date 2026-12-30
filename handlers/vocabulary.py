@@ -702,3 +702,57 @@ async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
         await callback.message.answer(f"Ошибка: {e}")
         await callback.answer()
 
+@router.callback_query(F.data.startswith("plistmix_"))
+async def practice_mixed(callback: CallbackQuery, state: FSMContext):
+    list_id = int(callback.data.replace("plistmix_", ""))
+    words = await get_list_words(list_id)
+    words = [w for w in words if w.get("word") and w.get("translation")]
+
+    if len(words) < 2:
+        await callback.answer("Нужно хотя бы 2 слова с переводом", show_alert=True)
+        return
+
+    import random
+    random.shuffle(words)
+    correct = words[0]
+
+    # Случайно выбираем направление
+    direction = random.choice(["en_ru", "ru_en"])
+
+    if direction == "en_ru":
+        question = correct["word"]
+        correct_answer = correct["translation"]
+        other = [w["translation"] for w in words[1:] if w.get("translation") and w["translation"] != correct_answer]
+    else:
+        question = correct["translation"]
+        correct_answer = correct["word"]
+        other = [w["word"] for w in words[1:] if w.get("word") and w["word"] != correct_answer]
+
+    other = other[:3]
+    while len(other) < 3:
+        other.append("—")
+
+    options = other + [correct_answer]
+    random.shuffle(options)
+
+    await state.update_data(
+        practice_list_id=list_id,
+        practice_word=question,
+        practice_correct=correct_answer,
+        practice_options=options
+    )
+
+    direction_text = "🇬🇧 → 🇷🇺" if direction == "en_ru" else "🇷🇺 → 🇬🇧"
+
+    text = (
+        f"🎯 <b>Практика (смешанная)</b> {direction_text}\n"
+        f"━━━━━━━━━━━━━━━━━━\n\n"
+        f"<b>{question.upper()}</b>\n\n"
+        f"Выбери правильный вариант ↓"
+    )
+
+    await callback.message.edit_text(
+        text,
+        reply_markup=practice_options_kb(correct_answer, options, list_id=list_id)
+    )
+    await callback.answer()
