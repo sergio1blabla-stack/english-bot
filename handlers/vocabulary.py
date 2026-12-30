@@ -574,7 +574,6 @@ async def delete_list(callback: CallbackQuery):
     await callback.message.edit_text(text, reply_markup=my_lists_kb(lists))
 
 @router.callback_query(F.data.startswith("plist_"))
-@router.callback_query(F.data.startswith("plist_"))
 async def practice_from_list(callback: CallbackQuery, state: FSMContext):
     list_id = int(callback.data.replace("plist_", ""))
     words = await get_list_words(list_id)
