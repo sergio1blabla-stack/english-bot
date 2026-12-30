@@ -12,6 +12,12 @@ from keyboards.inline import (
     practice_menu_kb, my_lists_kb, list_actions_kb, literature_kb,
     practice_options_kb
 )
+from database.db import (
+    add_word, get_vocabulary, count_words, get_random_words,
+    create_word_list, get_user_lists, get_list_words,
+    add_words_to_list, delete_word_list, get_list_info,
+    add_to_review
+)
 import random
 
 router = Router()
@@ -178,13 +184,28 @@ async def check_practice_answer(callback: CallbackQuery, state: FSMContext):
     except:
         chosen = "—"
 
-    if chosen.lower() == str(correct).lower():
+    is_correct = chosen.lower() == str(correct).lower()
+
+    if is_correct:
         result_text = f"✅ <b>Верно!</b>\n\n<b>{word}</b> — {correct}"
     else:
-        result_text = f"❌ <b>Неверно</b>\n\nТы выбрал: {chosen}\nПравильно: <b>{correct}</b>"
+        result_text = (
+            f"❌ <b>Неверно</b>\n\n"
+            f"Ты выбрал: {chosen}\n"
+            f"Правильно: <b>{correct}</b>\n\n"
+            f"📥 Слово добавлено в «На повторение»"
+        )
+        # Добавляем слово в список для повторения
+        try:
+            await add_to_review(callback.from_user.id, word, correct)
+        except:
+            pass
 
     from keyboards.inline import practice_kb
-    await callback.message.edit_text(result_text, reply_markup=practice_kb(list_id if list_id else None))
+    await callback.message.edit_text(
+        result_text,
+        reply_markup=practice_kb(list_id if list_id else None)
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "stats")
@@ -673,3 +694,4 @@ async def practice_from_list_ru(callback: CallbackQuery, state: FSMContext):
     except Exception as e:
         await callback.message.answer(f"Ошибка: {e}")
         await callback.answer()
+
