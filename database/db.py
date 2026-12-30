@@ -145,3 +145,35 @@ async def get_list_info(list_id: int, user_id: int):
         )
         row = await cursor.fetchone()
         return dict(row) if row else None
+
+async def add_to_review(user_id: int, word: str, translation: str = None):
+    """Добавляет слово в список 'На повторение'. Создаёт список, если его ещё нет."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        # Ищем список "На повторение"
+        cursor = await db.execute(
+            "SELECT id FROM word_lists WHERE user_id = ? AND title = ?",
+            (user_id, "На повторение")
+        )
+        row = await cursor.fetchone()
+        
+        if row:
+            list_id = row[0]
+        else:
+            cursor = await db.execute(
+                "INSERT INTO word_lists (user_id, title) VALUES (?, ?)",
+                (user_id, "На повторение")
+            )
+            await db.commit()
+            list_id = cursor.lastrowid
+
+        # Добавляем слово, если его ещё нет в этом списке
+        cursor = await db.execute(
+            "SELECT id FROM word_list_items WHERE list_id = ? AND word = ?",
+            (list_id, word.lower())
+        )
+        if not await cursor.fetchone():
+            await db.execute(
+                "INSERT INTO word_list_items (list_id, word, translation) VALUES (?, ?, ?)",
+                (list_id, word.lower(), translation)
+            )
+            await db.commit()
