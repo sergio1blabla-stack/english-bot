@@ -166,8 +166,7 @@ def my_lists_kb(lists):
 
 def list_actions_kb(list_id):
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="🇬🇧 → 🇷🇺  Практика", callback_data=f"plist_{list_id}"))
-    b.row(InlineKeyboardButton(text="🇷🇺 → 🇬🇧  Практика", callback_data=f"plistru_{list_id}"))
+    b.row(InlineKeyboardButton(text="🎯  Практика (смешанная)", callback_data=f"plistmix_{list_id}"))
     b.row(InlineKeyboardButton(text="➕  Добавить слова", callback_data=f"add_to_list_{list_id}"))
     b.row(InlineKeyboardButton(text="🗑  Удалить список", callback_data=f"delete_list_{list_id}"))
     b.row(InlineKeyboardButton(text="◀️  К спискам", callback_data="my_lists"))
